@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aditya Rajiv — Design</title>
+  <meta name="description" content="Portfolio of Aditya Rajiv, product and industrial designer." />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,800;0,900;1,900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/cards.css" />
+</head>
+<body>
+  <!-- Top navigation -->
+  <header class="nav">
+    <a class="nav__brand" href="#home" aria-label="Home">
+      <img src="assets/logo.png" alt="" width="48" height="48" />
+    </a>
+    <nav class="nav__sections" aria-label="Sections">
+      <a href="#home" data-section="home" class="is-active">Home</a>
+      <a href="#work" data-section="work">Work</a>
+      <a href="#about" data-section="about">About</a>
+      <a href="#contact" data-section="contact">Contact</a>
+    </nav>
+    <div class="nav__cta">
+      <a class="pill pill--ghost" data-pdf hidden target="_blank" rel="noopener">Portfolio PDF</a>
+      <a class="pill pill--accent" data-behance target="_blank" rel="noopener">Behance <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <!-- HERO: fixed stage that shrinks into the first grid tile as you scroll -->
+  <section class="hero" id="home" aria-label="Featured work">
+    <div class="hero__stage" data-stage>
+      <div class="hero__bg" aria-hidden="true"></div>
+      <div class="conveyor" data-conveyor aria-roledescription="carousel"></div>
+      <h1 class="hero__wordmark" data-wordmark></h1>
+      <p class="hero__hint" aria-hidden="true">Open a card · Drag to browse · Scroll for work</p>
+    </div>
+  </section>
+
+  <!-- Scroll distance for the hero → tile transition -->
+  <div class="intro-spacer" aria-hidden="true"></div>
+
+  <main>
+    <section class="work" id="work" aria-labelledby="work-title">
+      <h2 class="section-title" id="work-title">Selected work</h2>
+      <div class="grid" data-grid>
+        <!-- First tile is where the hero lands -->
+        <div class="tile tile--hero" data-hero-slot aria-hidden="true"></div>
+        <!-- Project tiles are rendered from js/content.js -->
+      </div>
+      <div class="more-links">
+        <a class="more-link" data-behance target="_blank" rel="noopener">See everything on Behance ↗</a>
+        <a class="more-link" data-pdf hidden target="_blank" rel="noopener">Download the full portfolio (PDF) ↓</a>
+      </div>
+    </section>
+
+    <section class="about reveal" id="about" aria-labelledby="about-title">
+      <h2 class="section-title" id="about-title">About</h2>
+      <p class="about__lead">
+        I’m an industrial designer who believes in solving problems with intention and wrapping those inventions in art, whether I’m being paid or just chasing an idea for myself.
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer reveal" id="contact">
+    <p class="footer__big">Let’s make something.</p>
+    <div class="footer__links">
+      <a data-behance target="_blank" rel="noopener">Behance ↗</a>
+      <a data-pdf hidden target="_blank" rel="noopener">Portfolio PDF ↓</a>
+      <a data-email hidden>Email ↗</a>
+    </div>
+    <p class="footer__small">© <span data-year></span> <span data-name></span></p>
+  </footer>
+
+  <!-- Card detail sheet (opened by clicking a hero card) -->
+  <div class="sheet" data-sheet hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet__backdrop" data-close></div>
+    <div class="sheet__layout">
+      <div class="sheet__card" data-sheet-card></div>
+      <div class="sheet__body" data-sheet-body></div>
+    </div>
+    <div class="sheet__controls">
+      <button class="sheet__btn" data-prev aria-label="Previous card">←</button>
+      <span class="sheet__count" data-count></span>
+      <button class="sheet__btn" data-next aria-label="Next card">→</button>
+      <button class="sheet__btn sheet__btn--close" data-close aria-label="Close">✕</button>
+    </div>
+  </div>
+
+  <script src="js/content.js"></script>
+  <script src="js/conveyor.js"></script>
+  <script src="js/main.js"></script>
+  <!-- WebGL camera for the Features card (three.js); falls back to the CSS camera if it can't load -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/camera3d.js"></script>
+</body>
+</html>
