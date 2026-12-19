@@ -271,12 +271,14 @@
       // hovering it), a second tap on the same card opens it.
       root.addEventListener("click", (e) => {
         const item = this.items.find((it) => it.el.contains(e.target)) || this.downItem;
-        const touch = this.downType === "touch";
+        // a finger (or any pointer on a screen with no hover) gets the tap-to-flip
+        const touch = this.downType === "touch" || this.downType === "pen" ||
+          (this.downType !== "mouse" && matchMedia("(hover: none)").matches);
         this.downItem = null;
         this.downType = null;
         if (!item || !item.card.detail) return;
         e.preventDefault();
-        if (touch && CONFIG.flipOnHover && !reduceMotion && this.tapped !== item) {
+        if (touch && CONFIG.flipOnHover && this.tapped !== item) {
           this.tapped = item;
           item.hover.x = item.hover.y = 0;
           return;
