@@ -239,7 +239,7 @@ const waitFor = (fn) => new Promise((res) => { const t = () => (fn() ? res(fn())
 
     for (const [it, m] of models) {
       const p = it.pose;
-      const show = p && p.visible && p.flip > SHOW_FROM;
+      const show = p && p.visible && p.flip > SHOW_FROM && !it.el.classList.contains("is-lifted");
       m.group.visible = !!show;
       it.el.classList.toggle("gl-cam-on", !!show);
       if (!show) { if (m.shot !== null && (!p || p.flip < 0.2)) { m.shot = null; m.shotAt = -1; } continue; }

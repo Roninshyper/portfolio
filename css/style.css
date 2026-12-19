@@ -418,6 +418,177 @@ main { position: relative; }
 .detail__item-text { margin: 6px 0 0; color: #3d3d3a; font-size: 15px; }
 .detail__links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 
+/* ---------- "How I work": the room (js/room.js) ----------
+   The card and the room share the first grid cell; the room grows out of
+   the card once it has landed (clip-path reveal in main.js). */
+.sheet__card { grid-area: 1 / 1; }
+.sheet__room { grid-area: 1 / 1; }
+.sheet__body { grid-area: 1 / 2; }
+/* room mode: the room fills the height on the left, the list sits beside it */
+.sheet.is-room .sheet__layout {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(32px, 4vw, 64px);
+  padding: 40px clamp(16px, 2vw, 28px);
+}
+.sheet.is-room .sheet__card { justify-self: center; width: min(640px, 100%); }
+.sheet.is-room .sheet__body { max-width: 600px; }
+.sheet.is-room .sheet__controls { z-index: 3; }
+.sheet__room { display: none; }
+.sheet.is-room .sheet__room { display: block; }
+
+.room {
+  position: relative;
+  z-index: 2;
+  /* as tall as the window allows (40px margins + the morning/night switch above it),
+     leaving at least 380px for the list */
+  margin-top: var(--room-switch, 46px);
+  width: min(calc((100vh - 80px - var(--room-switch, 46px)) * 1003 / 849), calc(100vw - 2 * clamp(16px, 2vw, 28px) - clamp(32px, 4vw, 64px) - 380px));
+  justify-self: start;
+  aspect-ratio: var(--room-ratio, 1003 / 849);
+  container-type: inline-size;
+  border-radius: 0;
+  background: #1c1a22;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none; -webkit-user-select: none;
+}
+.sheet.room-on .room { opacity: 1; pointer-events: auto; }
+.sheet.room-on.room-settled .sheet__card { visibility: hidden; }
+.sheet.is-switching .sheet__room { opacity: 0; transition: opacity .2s; }
+
+.room__scenes, .room__scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.room__scene {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .55s ease;
+  -webkit-user-drag: none;
+}
+.room__scene.is-on { opacity: 1; }
+
+/* morning / night switch, just above the room — styled like the sheet's bottom bar */
+.room__mode {
+  position: absolute; z-index: 4;
+  bottom: calc(100% + 10px); left: 0;     /* above the room, never over it */
+  display: inline-flex; gap: 3px; padding: 4px;
+  border: 0; border-radius: 999px; cursor: pointer;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line), 0 8px 24px -8px rgba(0,0,0,.15);
+  transition: opacity .35s ease;
+}
+.room__mode-opt {
+  display: grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  color: var(--ink);
+  transition: background .3s, color .3s;
+}
+.room__mode:hover .room__mode-opt { background: var(--bg); }
+.room.is-day .room__mode-opt[data-m="day"],
+.room:not(.is-day) .room__mode-opt[data-m="night"] { background: var(--ink); color: #fff; }
+.room__mode-opt svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.room__mode-opt[data-m="night"] svg { fill: currentColor; stroke: none; }
+/* the room's reveal clips its box, so the switch fades in once it has landed */
+.sheet:not(.room-settled) .room__mode { opacity: 0; pointer-events: none; }
+.room__mode:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* each spot sits exactly on the white dot drawn in the artwork */
+.room__spot {
+  position: absolute;
+  width: 5.2%; aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 0; padding: 0; margin: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.room__spot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* a soft ring pulsing out of the dot: "click me" */
+.room__pulse {
+  position: absolute; left: 50%; top: 50%;
+  width: 50%; aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 0 rgba(255,255,255,.75);
+  /* no pulse: the dots sit still */
+  pointer-events: none;
+}
+.room__spot.is-visited .room__pulse { box-shadow: 0 0 0 0 rgba(255,255,255,.4); }
+.room__spot.is-active .room__pulse { animation: none; }
+/* "All together" labels every station in the art, so only the project dots stay */
+/* "All together": the morning art labels every station, so only the project dots stay */
+.room.is-overview.is-day .room__spot:not(.room__spot--proj) { display: none; }
+/* the night art has no labels, so each station shows its name (click it to go there) */
+.room.is-overview:not(.is-day) .room__spot:not(.room__spot--proj) .room__pulse { display: none; }
+.room.is-overview:not(.is-day) .room__spot:not(.room__spot--proj) .room__tip {
+  display: block; opacity: 1; pointer-events: auto; cursor: pointer;
+  bottom: auto; top: 50%; transform: translate(-50%, -50%);
+  /* sized to the room (cqw = 1% of its width) to match the pills drawn in the morning art */
+  height: 2.6cqw; padding: 0 2.45cqw; font-size: 1.45cqw; line-height: 2.6cqw;
+  box-shadow: none;
+}
+/* the printer sits at the wall: keep its label inside the room, below Ideation */
+.room.is-overview:not(.is-day) .room__spot[data-step="problem-solving"] .room__tip { left: -100%; transform: translateY(calc(-50% + 1.9cqw)); }
+/* the morning art (and the night "All together") has no dots drawn in, so draw them */
+.room.is-day .room__pulse, .room.is-overview .room__pulse { background: #fff; box-shadow: 0 0 0 0 rgba(255,255,255,.75), 0 1px 4px rgba(0,0,0,.35); }
+.room.is-day .room__spot--proj .room__pulse,
+.room.is-overview .room__spot--proj .room__pulse { width: 40%; }
+.room.is-day .room__spot.is-active .room__pulse { opacity: 0; }
+/* hover label, styled like the labels drawn in the scenes */
+.room__tip {
+  position: absolute; left: 50%; bottom: calc(100% + 4px);
+  transform: translate(-50%, 4px);
+  white-space: nowrap;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #fff; color: #141414;
+  font: 500 13px/1.2 "Inter Tight", system-ui, sans-serif;
+  box-shadow: 0 6px 16px -6px rgba(0,0,0,.4);
+  opacity: 0;
+  transition: opacity .2s, transform .25s var(--ease-out);
+  pointer-events: none;
+}
+.room__spot:hover .room__tip,
+.room__spot:focus-visible .room__tip { opacity: 1; transform: translate(-50%, 0); }
+/* the active scene already has its label drawn in */
+.room__spot.is-active .room__tip,
+.room.is-overview .room__tip { display: none; }
+
+/* side panel: one row per step (same look as the other detail lists);
+   the active row is highlighted and opens to show its description + skills */
+.room-rows { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.room-row {
+  position: relative;
+  display: grid; gap: 2px;
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  padding: 14px 12px;
+  border: 0; border-bottom: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit; font: inherit; text-align: left;
+  cursor: pointer;
+  transition: background .25s, padding .25s var(--ease-out);
+}
+.room-row:hover { background: rgba(255,255,255,.55); }
+.room-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.room-row.is-active { background: #fff; border-bottom-color: transparent; padding-left: 20px; }
+.room-row.is-active::before {
+  content: ""; position: absolute; left: 8px; top: 18px; bottom: 18px;
+  width: 3px; border-radius: 3px; background: var(--ink);
+}
+.room-row__title { font-weight: 500; display: flex; align-items: baseline; gap: 10px; }
+.room-row__n { font-size: 11px; letter-spacing: .04em; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 16px; }
+.room-row.is-visited .room-row__n { color: var(--ink); }
+.room-row__meta { color: var(--muted); font-size: 14px; padding-left: 26px; }
+.room-row__more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s var(--ease-out); padding-left: 26px; }
+.room-row__more > span { overflow: hidden; display: grid; gap: 6px; }
+.room-row.is-active .room-row__more { grid-template-rows: 1fr; }
+.room-row__text { margin-top: 6px; color: #3d3d3a; font-size: 13px; line-height: 1.45; }
+.room-row__skills { font-size: 12.5px; line-height: 1.45; color: #3d3d3a; }
+.room-row__skills b { font-weight: 500; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+.room-row--all.is-ready .room-row__n { display: inline-block; animation: room-ready 1.4s ease-in-out infinite; }
+@keyframes room-ready { 50% { color: var(--ink); transform: scale(1.35); } }
+
+
 .sheet__controls {
   position: absolute;
   left: 50%; bottom: 28px;
@@ -453,7 +624,10 @@ main { position: relative; }
     pointer-events: auto;
   }
   .sheet__card { justify-self: stretch; }
-  .sheet__body { max-height: none; overflow: visible; }
+  .sheet__body { max-height: none; overflow: visible; grid-area: 2 / 1; }
+  .sheet.is-room .sheet__layout { grid-template-columns: 1fr; }
+  .room { width: 100%; justify-self: stretch; }
+  .sheet.is-room .sheet__layout { padding: 70px 16px 110px; }
 }
 
 /* ---------- reveal ---------- */
@@ -478,3 +652,46 @@ main { position: relative; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .hero__wordmark span { transform: none; transition: none; }
 }
+
+/* ---------- the room's shelf: my projects ---------- */
+.room__spot--proj { width: 3.2%; }
+.room__spot--proj .room__pulse { width: 46%; }
+/* shelf names sit to the right of the dot (the shelf is on the left wall) */
+.room__spot--proj .room__tip {
+  left: calc(100% + 4px); bottom: auto; top: 50%;
+  transform: translate(-4px, -50%);
+}
+.room__spot--proj:hover .room__tip,
+.room__spot--proj:focus-visible .room__tip,
+.room__spot--proj.is-picked .room__tip { opacity: 1; transform: translate(0, -50%); }
+.room__spot--proj.is-picked .room__pulse { animation: none; box-shadow: 0 0 0 4px rgba(255,255,255,.55); }
+/* the overview hides step tips (they are drawn in); shelf tips still work there */
+.room.is-overview .room__spot--proj .room__tip { display: block; }
+
+.room-rows__head {
+  display: block;
+  margin: 30px 0 0;
+  font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+.room-rows--proj { margin-top: 10px; }
+.room-proj { position: relative; margin: 0 -12px; border-radius: 12px; border-bottom: 1px solid var(--line); transition: background .25s; }
+.room-proj > .room-row { margin: 0; width: 100%; border-bottom: 0; }
+.room-proj:hover { background: rgba(255,255,255,.55); }
+.room-proj > .room-row:hover { background: transparent; }
+.room-proj.is-active { background: #fff; border-bottom-color: transparent; }
+.room-proj.is-active::before {
+  content: ""; position: absolute; left: 8px; top: 18px; bottom: 18px;
+  width: 3px; border-radius: 3px; background: var(--ink);
+}
+.room-proj.is-active > .room-row { padding-left: 20px; }
+.room-row--proj .room-row__meta { padding-left: 0; }
+.room-proj__more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s var(--ease-out); padding: 0 12px 0 20px; }
+.room-proj__more > div { overflow: hidden; display: grid; gap: 8px; justify-items: start; }
+.room-proj.is-active .room-proj__more { grid-template-rows: 1fr; }
+.room-proj.is-active .room-proj__more > div { padding-bottom: 14px; }
+.room-proj__cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--line); }
+.room-proj__more .room-row__text { margin: 0; }
+.room-proj__link { font-size: 13px; font-weight: 500; color: var(--ink); }
+.room-proj__link span { display: inline-block; transition: transform .25s var(--ease-out); }
+.room-proj__link:hover span { transform: translate(2px, -2px); }
+.room-proj__soon { font-size: 12.5px; color: var(--muted); }

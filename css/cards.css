@@ -787,6 +787,9 @@
 .card.has-gl-cam .cam3d__ring,
 .card.has-gl-cam .cam3d__top,
 .card.has-gl-cam .card__print { display: none; }
+/* the 3D room (js/room3d.js) replaces the flat room on the Skills card's back */
+.card.has-gl-room.gl-room-on .card__face--back,
+.card.has-gl-room.gl-room-on .card__slab { visibility: hidden; }
 .card.has-gl-cam.gl-cam-on .card__face--back,
 .card.has-gl-cam.gl-cam-on .card__slab { visibility: hidden; }   /* the model has its own body */
 

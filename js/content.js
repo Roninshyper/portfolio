@@ -256,14 +256,114 @@ window.CARDS = [
   {
     id: "skills", label: "Skills & tools", title: "How I work",
     color: "#D7261E", ink: "#FFFFFF",
+    face: "cards/skills.webp",                 // binoculars design
+    metalMask: "cards/skills-metal.png",       // logo + "Skills & Tools" metallic, the rest matte
+    back: "cards/skills-room-day.png",         // my room from above (flat fallback for the 3D room)
+    room3d: {                                  // flip it: the room rises up as a 3D diorama (js/room3d.js)
+      art: "cards/skills-room-day.png",
+    },
     detail: {
-      intro: "From research to a finished prototype.",
-      items: [
-        { title: "Design", meta: "Product design · Design thinking · Research · Sketching · 3D modelling" },
-        { title: "Visual", meta: "Graphic design · Art direction · Branding · UI/UX design" },
-        { title: "Motion", meta: "Animation · Video editing" },
-        { title: "Tools", meta: "Fusion 360 · Blender · KeyShot · and more" },
-      ],
+      intro: "Step into my room — click a glowing spot to see each part of my process.",
+      /* The room replaces the card deck for this topic. Every scene is a full
+         illustration (1003 × 849); `spot` is where that station's dot sits in it
+         (px in the 1003 × 849 artwork). Clicking a dot (or its step in the list)
+         shows that scene, with its tools + skills in the side panel.
+         ⚠ The tools / skills below are a first draft — edit them to match yours. */
+      room: {
+        size: [1003, 849],
+        idle: "cards/room/idle.webp",                 // before you pick a step: asleep, night
+        /* Morning versions of each scene — the switch at the top left of the room
+           flips between these and the night ones above / in steps. The room opens
+           in the morning. */
+        day: {
+          idle: "cards/room/day/idle.webp",
+          research: "cards/room/day/research.webp",
+          "problem-solving": "cards/room/day/problem-solving.webp",
+          sketching: "cards/room/day/sketching.webp",
+          cad: "cards/room/day/cad.webp",
+          prototype: "cards/room/day/prototype.webp",
+          overview: "cards/room/overview.webp",       // lying on the rug, stations labelled
+        },
+        overview: {                                   // "All together": every station labelled
+          scene: "cards/room/overview-night.webp",    // night: asleep, lamps on
+          title: "All together",
+          text: "Five stations, one loop — I move between them until the idea holds up.",
+        },
+        /* The shelf on the left wall holds my projects (top → bottom). Things move
+           around between scenes, so each one says where its dot is per scene:
+           "*" = every scene; a scene left out (and no "*") = not on the shelf there.
+           "day:*" / "day:<scene>" = where it is in the morning scenes instead. */
+        shelf: {
+          title: "Projects in my room",
+          projects: [
+            { id: "washpod", title: "Washpod", meta: "Portable washing machine",
+              spots: { "*": [89, 226] },                                  // the round machine by the shelf
+              href: "https://www.behance.net/gallery/256944847/WASHPOD-A-Portable-Washing-Machine" },
+            { id: "vesta", title: "Vesta Lamp", meta: "Academic project · 4 months",
+              spots: { cad: [88, 293], overview: [333, 72], "day:*": [333, 72], "day:overview": [88, 293] },  // shelf or workbench
+              href: "https://www.behance.net/gallery/236309039/VESTA-LAMP",
+              text: "A sculpted mood lamp shaped like a mother holding her child, following the day–night cycle." },
+            { id: "aero-gun", title: "Aero Gun", meta: "Academic project · 4 months",
+              spots: { "*": [89, 318], prototype: [89, 329], cad: [89, 329], "day:*": [89, 318], "day:overview": [89, 329] },
+              href: "https://www.behance.net/gallery/234190497/AERO-GUN-HEAT-GUN",
+              text: "An industrial heat gun made approachable for DIY makers." },
+            { id: "flip-fan", title: "Flip Fan", meta: "Daily Objects project",
+              spots: { "*": [89, 366] } },                                // add href / text
+            { id: "nothing-buddy", title: "Nothing Buddy (1)", meta: "Nothing concept",
+              spots: { "*": [89, 411] } },                                // add href / text
+            { id: "nothing-watch", title: "Nothing Watch (1)", meta: "Passion project · 2 weeks",
+              spots: { "*": [89, 456] },
+              href: "https://www.behance.net/gallery/232486077/NOTHING-watch-(1)",
+              text: "A calm-technology smartwatch with Nothing’s transparent look and a dot-matrix interface." },
+            { id: "ideo", title: "IDEO — a tool for designers", meta: "IDEO project",
+              spots: { "*": [88, 522] },
+              href: "https://www.behance.net/gallery/254559299/IDEO-A-tool-for-designers" },
+            { id: "jeep-brush", title: "Jeep Brush", meta: "Jeep project",
+              spots: { "*": [88, 560] } },                                // add href / text
+            { id: "pippin", title: "Pippin V2", meta: "Graduation project · 6 months",
+              spots: { "*": [88, 605] },
+              href: "https://www.behance.net/gallery/249859389/Pippin-V2-An-Apple-Handheld-Console",
+              text: "A modular handheld console for the Apple ecosystem — detachable screen, controller ‘brain’ and battery grip." },
+          ],
+        },
+        steps: [
+          {
+            id: "research", title: "Research",
+            scene: "cards/room/research.webp", spot: [501, 84],
+            text: "Understanding people, products and the market so the design answers a real need.",
+            tools: ["User interviews", "Surveys", "Competitor teardown"],
+            skills: ["User research", "Market analysis", "Trend research", "Personas"],
+          },
+          {
+            id: "problem-solving", title: "Problem Identification",
+            scene: "cards/room/problem-solving.webp", spot: [96, 111],
+            text: "Framing the real problem before designing anything — who it’s for and what’s getting in their way.",
+            tools: ["Notebook & pen", "3D printer", "Quick mock-ups"],
+            skills: ["Design thinking", "Problem framing", "Ergonomics", "User needs"],
+          },
+          {
+            id: "sketching", title: "Ideation",
+            scene: "cards/room/sketching.webp", spot: [248, 97],
+            text: "Fast ideation on paper — lots of forms, then narrowing down to the few worth building.",
+            tools: ["Sketchbook", "Fineliners & markers", "Inspiration boards", "Sketch analysis"],
+            skills: ["Ideation", "Form exploration", "Mood boards", "Storyboarding"],
+          },
+          {
+            id: "cad", title: "CAD & Visualization",
+            scene: "cards/room/cad.webp", spot: [791, 84],
+            text: "Turning the chosen direction into precise 3D models and photoreal renders.",
+            tools: ["Fusion 360", "Blender", "KeyShot"],
+            skills: ["3D modelling", "Rendering", "CMF", "Animation"],
+          },
+          {
+            id: "prototype", title: "Prototype",
+            scene: "cards/room/prototype.webp", spot: [378, 84],
+            text: "Getting it into my hands — rough models first, then refined prototypes to test and iterate.",
+            tools: ["3D printing (PLA)", "Foam & card", "Wood", "Hand tools"],
+            skills: ["Model making", "Testing & iteration", "Fit & finish"],
+          },
+        ],
+      },
     },
   },
   {

@@ -58,6 +58,8 @@
   const sheet = $("[data-sheet]");
   const sheetCard = $("[data-sheet-card]");
   const sheetBody = $("[data-sheet-body]");
+  const sheetRoom = $("[data-sheet-room]");   // "How I work": the room illustration (js/room.js)
+  let room = null;
   const openable = window.CARDS.filter((c) => c.detail);
   let current = null;      // { card, el }
   let busy = false;
@@ -65,6 +67,12 @@
 
   function renderDetail(card) {
     const d = card.detail || {};
+    room?.destroy(); room = null;
+    if (d.room && window.Room) {               // the room view has its own side panel
+      room = window.Room.create(sheetRoom, sheetBody, card);
+      $("[data-count]").textContent = `${openable.findIndex((c) => c.id === card.id) + 1} / ${openable.length}`;
+      return;
+    }
     const items = (d.items || []).map((it, i) => `
       <li class="detail__item" data-item="${i}" tabindex="0">
         ${it.href
@@ -522,12 +530,42 @@
     return `translate(${dx}px, ${dy}px) scale(${sx}) rotate(${rot}deg)`;
   }
 
+  /* ---------- the room opens out of the card ----------
+     The card flies in as usual, then the room grows out of the card's box
+     (a clip-path reveal) and the card hides behind it. Closing reverses it. */
+  const ROOM_R = 0;   // the room has square corners
+  function roomClipFromCard() {
+    const c = sheetCard.getBoundingClientRect(), r = sheetRoom.getBoundingClientRect();
+    const i = [c.top - r.top, r.right - c.right, r.bottom - c.bottom, c.left - r.left].map((v) => Math.max(0, v).toFixed(1) + "px");
+    const cr = parseFloat(getComputedStyle(sheetCard).borderRadius) || ROOM_R;
+    return `inset(${i.join(" ")} round ${cr}px)`;
+  }
+  function showRoom(animate) {
+    sheet.classList.add("room-on");
+    if (!animate || reduce) { sheet.classList.add("room-settled"); return; }
+    sheetRoom.animate(
+      [{ clipPath: roomClipFromCard(), opacity: 0 }, { opacity: 1, offset: 0.3 }, { clipPath: `inset(0px 0px 0px 0px round ${ROOM_R}px)`, opacity: 1 }],
+      { duration: 760, easing: "cubic-bezier(.2,.9,.2,1)" }
+    ).onfinish = () => sheet.classList.add("room-settled");
+  }
+  function hideRoom(animate, then) {
+    if (!sheet.classList.contains("room-on")) return then && then();
+    sheet.classList.remove("room-settled");
+    const end = () => { sheet.classList.remove("room-on"); then && then(); };
+    if (!animate || reduce) return end();
+    sheetRoom.animate(
+      [{ clipPath: `inset(0px 0px 0px 0px round ${ROOM_R}px)`, opacity: 1 }, { opacity: 1, offset: 0.7 }, { clipPath: roomClipFromCard(), opacity: 0 }],
+      { duration: 420, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }
+    ).onfinish = (e) => { end(); e.target.cancel(); };
+  }
+
   function openCard(card, el) {
     if (busy) return;
     current = { card, el };
     conveyor.paused = true;
     sheet.hidden = false;
     document.documentElement.classList.add("is-sheet-open");
+    sheet.classList.toggle("is-room", !!card.detail?.room);
     renderDetail(card);
     fillSheetCard(card, el);
     const from = el.querySelector(".card__face--front").getBoundingClientRect();
@@ -538,8 +576,8 @@
         [{ transform: flipFrom(from, card.tilt ?? -5) }, { transform: "none" }],
         { duration: 650, easing: "cubic-bezier(.2,.9,.2,1)" }
       );
-      a.onfinish = () => (busy = false);
-    }
+      a.onfinish = () => { busy = false; if (room) showRoom(true); };
+    } else if (room) showRoom(false);
     sheet.classList.add("is-open");
     history.replaceState(null, "", `#card/${card.id}`);
     $("[data-close].sheet__btn").focus({ preventScroll: true });
@@ -547,11 +585,15 @@
 
   function closeSheet() {
     if (!current || busy) return;
+    if (sheet.classList.contains("room-on")) {      // fold the room back into the card, then fly home
+      busy = true;
+      return hideRoom(true, () => { busy = false; closeSheet(); });
+    }
     const { el } = current;
     sheet.classList.remove("is-open");
     clearTimeout(resumeTimer);
     deck.reset();          // topic card back in front so it flies home as itself
-    const done = () => {
+    let done = () => {
       sheet.hidden = true;
       el && el.classList.remove("is-lifted");
       document.documentElement.classList.remove("is-sheet-open");
@@ -561,6 +603,8 @@
       current = null;
     };
     history.replaceState(null, "", location.pathname + location.search);
+    const finish = done;
+    done = () => { finish(); sheet.classList.remove("is-room"); room?.destroy(); room = null; };
     if (reduce || !el) return done();
     busy = true;
     const to = el.querySelector(".card__face--front").getBoundingClientRect();
@@ -586,8 +630,11 @@
     busy = true;
     sheet.classList.add("is-switching");
     setTimeout(() => {
+      hideRoom(false);
+      sheet.classList.toggle("is-room", !!card.detail?.room);
       renderDetail(card);
       fillSheetCard(card, el);
+      if (room) showRoom(false);
       sheet.classList.remove("is-switching");
       history.replaceState(null, "", `#card/${card.id}`);
       busy = false;
