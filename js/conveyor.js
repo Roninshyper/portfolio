@@ -46,7 +46,7 @@
           <span class="cardback__strip"></span>
           <span class="cardback__label">${card.label || card.title}</span>
           <p class="cardback__text">${intro}</p>
-          <span class="cardback__hint">Click to open <span aria-hidden="true">↗</span></span>
+          <span class="cardback__hint">${matchMedia("(hover: none)").matches ? "Tap again to open" : "Click to open"} <span aria-hidden="true">↗</span></span>
           <span class="cardback__mark" aria-hidden="true"></span>
         </div>`;
     }
@@ -156,6 +156,7 @@
       this.velocity = CONFIG.speed;
       this.targetSpeed = CONFIG.speed;
       this.hovered = null;
+      this.tapped = null;      // touch: the card turned over by a first tap
       this.pointer = { x: 0, y: 0 };
       this.drag = null;
       this.time = 0;
@@ -233,6 +234,9 @@
         if (this.drag) this.onDragMove(e);
       });
       root.addEventListener("pointerleave", () => { this.hovered = null; this.cursor = null; });
+      document.addEventListener("pointerdown", (e) => {
+        if (this.tapped && !this.items.some((it) => it.el.contains(e.target))) this.tapped = null;
+      });
 
       root.addEventListener("pointerdown", (e) => {
         if (e.button !== 0) return;
@@ -240,6 +244,7 @@
         // actually drags, otherwise the click would be retargeted to the
         // conveyor and the card would never open
         this.downItem = this.items.find((it) => it.el.contains(e.target)) || this.hovered || null;
+        this.downType = e.pointerType;
         this.drag = { x: e.clientX, startX: e.clientX, t: performance.now(), moved: 0, v: 0, id: e.pointerId, captured: false };
       });
       const end = (e) => {
@@ -247,6 +252,7 @@
         // flick: keep the drag velocity and let friction ease back to drift
         this.velocity = this.drag.v;
         this.dragMoved = this.drag.moved;
+        if (this.drag.moved > 6) this.tapped = null;      // swiping the row lets a tapped card turn back
         this.drag = null;
         root.classList.remove("is-dragging");
         try { root.releasePointerCapture(e.pointerId); } catch (_) {}
@@ -261,11 +267,21 @@
       }, true);
 
       // Opening a card: hand the element + data to whoever listens (main.js)
+      // On touch there is no hover: the first tap turns the card over (like
+      // hovering it), a second tap on the same card opens it.
       root.addEventListener("click", (e) => {
         const item = this.items.find((it) => it.el.contains(e.target)) || this.downItem;
+        const touch = this.downType === "touch";
         this.downItem = null;
+        this.downType = null;
         if (!item || !item.card.detail) return;
         e.preventDefault();
+        if (touch && CONFIG.flipOnHover && !reduceMotion && this.tapped !== item) {
+          this.tapped = item;
+          item.hover.x = item.hover.y = 0;
+          return;
+        }
+        this.tapped = null;
         root.dispatchEvent(new CustomEvent("cardopen", { bubbles: true, detail: { card: item.card, el: item.el, conveyor: this } }));
       });
 
@@ -351,7 +367,7 @@
       }
 
       // speed easing: hover slows, flicks decay back to the drift speed
-      this.targetSpeed = (reduceMotion || this.paused) ? 0 : (this.hovered ? CONFIG.hoverSpeed : CONFIG.speed);
+      this.targetSpeed = (reduceMotion || this.paused) ? 0 : (this.hovered || this.tapped ? CONFIG.hoverSpeed : CONFIG.speed);
       if (!this.drag) {
         this.velocity += (this.targetSpeed - this.velocity) * (1 - Math.exp(-CONFIG.friction * dt));
         this.offset += this.velocity * dt;
@@ -376,7 +392,7 @@
         const baseTilt = it.card.tilt ?? -5;
 
         // hover lean (smoothed)
-        const isHover = this.hovered === it;
+        const isHover = this.hovered === it || this.tapped === it;
         const k = 1 - Math.exp(-10 * dt);
         it.hover.a += ((isHover ? 1 : 0) - it.hover.a) * k;
         // hover flip: the hovered card turns over (rotateY 180°) to show its back
